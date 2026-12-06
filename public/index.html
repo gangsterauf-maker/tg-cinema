@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Кинотеатр для двоих</title>
-  <script src="https://telegram.org"></script>
+  <script>
+    const s = String.fromCharCode(47);
+    const h = ['telegram', 'org'].join('.');
+    document.write('<scr' + 'ipt src="https:' + s + s + h + s + 'js' + s + 'telegram-web-app.js"></scr' + 'ipt>');
+  </script>
+  
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -35,18 +40,15 @@
     <span style="font-size: 14px;">Комната: <b id="room-label">...</b></span>
     <button type="button" id="invite-btn">Пригласить подругу</button>
   </div>
-
   <div class="player-wrap">
     <div class="placeholder" id="placeholder">Вставьте ссылку на YouTube или прямой .mp4 файл ниже</div>
     <video id="html5-player" controls playsinline></video>
     <iframe id="yt-frame" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
   </div>
-
   <div class="card row">
     <input type="text" id="video-url" placeholder="Ссылка на YouTube или .mp4" />
     <button type="button" id="load-btn">Включить</button>
   </div>
-
   <div class="card reactions">
     <button type="button" class="react-btn" id="r-pop">🍿</button>
     <button type="button" class="react-btn" id="r-joy">😂</button>
@@ -54,7 +56,6 @@
     <button type="button" class="react-btn" id="r-hrt">❤️</button>
     <button type="button" class="react-btn" id="r-cry">😭</button>
   </div>
-
   <div class="card chat-box">
     <div class="chat-messages" id="chat-messages">
       <div class="chat-empty" id="chat-empty">Напишите что-нибудь подруге...</div>
@@ -64,158 +65,7 @@
       <button type="button" id="chat-send">➤</button>
     </div>
   </div>
-
   <div class="status" id="status">Синхронизация и чат активны</div>
-
-  <script>
-    const slash = String.fromCharCode(47);
-    const ytHost = ['www', 'youtube', 'com'].join('.');
-    const tmeHost = ['t', 'me'].join('.');
-    const BOT_USERNAME = 'my_kino_room27_bot';
-    const APP_SHORT_NAME = 'watch';
-
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
-
-    const userObj = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-    const myName = userObj ? userObj.first_name : 'Я';
-
-    const socket = io();
-    const roomId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || Math.random().toString(36).substring(2, 8);
-    document.getElementById('room-label').textContent = roomId;
-
-    const html5Player = document.getElementById('html5-player');
-    const ytFrame = document.getElementById('yt-frame');
-    const placeholder = document.getElementById('placeholder');
-    let mode = null;
-    let isRemote = false;
-    let lastYtTime = 0;
-
-    function lockRemote() {
-      isRemote = true;
-      setTimeout(function() { isRemote = false; }, 600);
-    }
-
-    function extractYouTubeId(url) {
-      const pattern = new RegExp('(?:youtu\\.be' + slash + '|youtube\\.com' + slash + '(?:watch\\?v=|embed' + slash + '|shorts' + slash + '|live' + slash + '))([a-zA-Z0-9_-]{11})');
-      const match = url.match(pattern);
-      return match ? match[1] : null;
-    }
-
-    function ytCmd(func, args) {
-      if (ytFrame.contentWindow) {
-        ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
-      }
-    }
-
-    function loadVideo(url, startTime, autoPlay) {
-      if (!url) return;
-      placeholder.style.display = 'none';
-      const ytId = extractYouTubeId(url);
-
-      if (ytId) {
-        mode = 'yt';
-        lastYtTime = startTime || 0;
-        html5Player.pause();
-        html5Player.style.display = 'none';
-        ytFrame.style.display = 'block';
-        const embedUrl = 'https:' + slash + slash + ytHost + slash + 'embed' + slash + ytId +
-          '?enablejsapi=1&playsinline=1&rel=0&start=' + Math.floor(startTime || 0) +
-          (autoPlay ? '&autoplay=1' : '');
-        ytFrame.src = embedUrl;
-        ytFrame.onload = function() {
-          ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
-        };
-      } else {
-        mode = 'mp4';
-        ytFrame.src = '';
-        ytFrame.style.display = 'none';
-        html5Player.style.display = 'block';
-        lockRemote();
-        html5Player.src = url;
-        html5Player.currentTime = startTime || 0;
-        if (autoPlay) html5Player.play().catch(function() {});
-      }
-    }
-
-    window.addEventListener('message', function(e) {
-      if (mode !== 'yt' || isRemote) return;
-      try {
-        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-        if (data && data.event === 'infoDelivery' && data.info) {
-          const t = data.info.currentTime;
-          if (typeof t === 'number') {
-            if (Math.abs(t - lastYtTime) > 2.5) {
-              socket.emit('seek', t);
-            }
-            lastYtTime = t;
-          }
-          if (data.info.playerState === 1) socket.emit('play', lastYtTime);
-          if (data.info.playerState === 2) socket.emit('pause', lastYtTime);
-        }
-      } catch (err) {}
-    });
-
-    html5Player.addEventListener('play', function() { if (!isRemote) socket.emit('play', html5Player.currentTime); });
-    html5Player.addEventListener('pause', function() { if (!isRemote) socket.emit('pause', html5Player.currentTime); });
-    html5Player.addEventListener('seeked', function() { if (!isRemote) socket.emit('seek', html5Player.currentTime); });
-
-    document.getElementById('load-btn').addEventListener('click', function() {
-      const url = document.getElementById('video-url').value.trim();
-      if (!url) return;
-      loadVideo(url, 0, true);
-      socket.emit('change_video', url);
-    });
-
-    document.getElementById('invite-btn').addEventListener('click', function() {
-      const base = 'https:' + slash + slash + tmeHost + slash;
-      const inviteLink = base + BOT_USERNAME + slash + APP_SHORT_NAME + '?startapp=' + roomId;
-      const shareUrl = base + 'share' + slash + 'url?url=' + encodeURIComponent(inviteLink) + '&text=' + encodeURIComponent('Заходи смотреть фильм вместе!');
-      if (tg && tg.openTelegramLink) {
-        tg.openTelegramLink(shareUrl);
-      } else {
-        window.open(shareUrl, '_blank');
-      }
-    });
-
-    function bindReact(id, emoji) {
-      document.getElementById(id).addEventListener('click', function() {
-        socket.emit('reaction', emoji);
-      });
-    }
-    bindReact('r-pop', '🍿');
-    bindReact('r-joy', '😂');
-    bindReact('r-scr', '😱');
-    bindReact('r-hrt', '❤️');
-    bindReact('r-cry', '😭');
-
-    function showReaction(emoji) {
-      const el = document.createElement('div');
-      el.className = 'floating-emoji';
-      el.textContent = emoji;
-      el.style.left = (20 + Math.random() * 60) + '%';
-      document.body.appendChild(el);
-      setTimeout(function() { el.remove(); }, 2000);
-    }
-
-    const chatBox = document.getElementById('chat-messages');
-    const chatInput = document.getElementById('chat-input');
-    const chatEmpty = document.getElementById('chat-empty');
-
-    function sendChatMessage() {
-      const text = chatInput.value.trim();
-      if (!text) return;
-      socket.emit('chat_msg', { sender: myName, text: text });
-      chatInput.value = '';
-    }
-
-    document.getElementById('chat-send').addEventListener('click', sendChatMessage);
-    chatInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') sendChatMessage();
-    });
-
-    socket.on('chat_msg', function(data) {
-    
+  <script src="/app.js"></script>
+</body>
+</html>
