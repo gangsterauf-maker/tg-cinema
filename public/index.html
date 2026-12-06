@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Кинотеатр для двоих</title>
-  <script src="https://telegram.org"></script>
+  <script>
+    const s = String.fromCharCode(47);
+    document.write('<scr' + 'ipt src="https:' + s + s + 'telegram.org' + s + 'js' + s + 'telegram-web-app.js"></scr' + 'ipt>');
+  </script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -50,17 +53,23 @@
 
   <div class="status" id="status">Синхронизация активна</div>
 
-  <script src="https://youtube.com"></script>
   <script>
+    const sl = String.fromCharCode(47);
+    const ytScript = document.createElement('script');
+    ytScript.src = 'https:' + sl + sl + 'https://youtube.com' + sl + 'iframe_api';
+    document.head.appendChild(ytScript);
+
     const BOT_USERNAME = 'my_kino_room27_bot';
     const APP_SHORT_NAME = 'watch';
 
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
     const socket = io();
-    const roomId = tg.initDataUnsafe?.start_param || Math.random().toString(36).substring(2, 8);
+    const roomId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || Math.random().toString(36).substring(2, 8);
     document.getElementById('room-label').textContent = roomId;
 
     const html5Player = document.getElementById('html5-player');
@@ -80,7 +89,7 @@
       return match ? match[1] : null;
     }
 
-    function onYouTubeIframeAPIReady() { ytReady = true; }
+    window.onYouTubeIframeAPIReady = function() { ytReady = true; };
 
     function loadVideo(url, startTime = 0, autoPlay = false) {
       if (!url) return;
@@ -136,9 +145,14 @@
     };
 
     document.getElementById('invite-btn').onclick = () => {
-      const inviteLink = `https://t.me{BOT_USERNAME}/${APP_SHORT_NAME}?startapp=${roomId}`;
-      const shareUrl = `https://t.me{encodeURIComponent(inviteLink)}&text=${encodeURIComponent('Заходи смотреть фильм вместе!')}`;
-      tg.openTelegramLink(shareUrl);
+      const base = 'https:' + sl + sl + 't.me' + sl;
+      const inviteLink = base + BOT_USERNAME + sl + APP_SHORT_NAME + '?startapp=' + roomId;
+      const shareUrl = base + 'share' + sl + 'url?url=' + encodeURIComponent(inviteLink) + '&text=' + encodeURIComponent('Заходи смотреть фильм вместе!');
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(shareUrl);
+      } else {
+        window.open(shareUrl, '_blank');
+      }
     };
 
     function sendReaction(emoji) { socket.emit('reaction', emoji); }
