@@ -66,6 +66,15 @@ io.on('connection', (socket) => {
     if (!r) return;
     io.to(r).emit('reaction', emoji);
   });
+
+  socket.on('chat_msg', (data) => {
+    const r = socket.roomId;
+    if (!r || !data || !data.text) return;
+    io.to(r).emit('chat_msg', {
+      sender: String(data.sender || 'Гость').slice(0, 30),
+      text: String(data.text).slice(0, 500)
+    });
+  });
 });
 
 const PORT = process.env.PORT || 3000;
