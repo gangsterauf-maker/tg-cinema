@@ -4,11 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Кинотеатр для двоих</title>
-  <script>
-    const sl = String.fromCharCode(47);
-    const tgHost = ['telegram', 'org'].join('.');
-    document.write('<scr' + 'ipt src="https:' + sl + sl + tgHost + sl + 'js' + sl + 'telegram-web-app.js"></scr' + 'ipt>');
-  </script>
+  <script src="https://telegram.org"></script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -25,7 +21,7 @@
     .floating-emoji { position: fixed; bottom: 80px; font-size: 32px; pointer-events: none; animation: floatUp 2s ease-out forwards; z-index: 99; }
     @keyframes floatUp { 0% { transform: translateY(0) scale(0.8); opacity: 1; } 100% { transform: translateY(-260px) scale(1.4); opacity: 0; } }
     .chat-box { display: flex; flex-direction: column; gap: 8px; }
-    .chat-messages { height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px; background: #161616; border-radius: 8px; }
+    .chat-messages { height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: #161616; border-radius: 8px; }
     .chat-empty { color: #666; font-size: 13px; text-align: center; margin: auto; }
     .msg { background: #2a2a2a; padding: 7px 10px; border-radius: 10px; font-size: 13px; line-height: 1.35; max-width: 85%; align-self: flex-start; word-break: break-word; }
     .msg.mine { background: #1d4e78; align-self: flex-end; }
@@ -37,7 +33,7 @@
 <body>
   <div class="card row" style="align-items: center; justify-content: space-between;">
     <span style="font-size: 14px;">Комната: <b id="room-label">...</b></span>
-    <button id="invite-btn">Пригласить подругу</button>
+    <button type="button" id="invite-btn">Пригласить подругу</button>
   </div>
 
   <div class="player-wrap">
@@ -48,15 +44,15 @@
 
   <div class="card row">
     <input type="text" id="video-url" placeholder="Ссылка на YouTube или .mp4" />
-    <button id="load-btn">Включить</button>
+    <button type="button" id="load-btn">Включить</button>
   </div>
 
   <div class="card reactions">
-    <button class="react-btn" onclick="sendReaction('🍿')">🍿</button>
-    <button class="react-btn" onclick="sendReaction('😂')">😂</button>
-    <button class="react-btn" onclick="sendReaction('😱')">😱</button>
-    <button class="react-btn" onclick="sendReaction('❤️')">❤️</button>
-    <button class="react-btn" onclick="sendReaction('😭')">😭</button>
+    <button type="button" class="react-btn" id="r-pop">🍿</button>
+    <button type="button" class="react-btn" id="r-joy">😂</button>
+    <button type="button" class="react-btn" id="r-scr">😱</button>
+    <button type="button" class="react-btn" id="r-hrt">❤️</button>
+    <button type="button" class="react-btn" id="r-cry">😭</button>
   </div>
 
   <div class="card chat-box">
@@ -65,7 +61,7 @@
     </div>
     <div class="row">
       <input type="text" id="chat-input" placeholder="Сообщение..." />
-      <button id="chat-send">➤</button>
+      <button type="button" id="chat-send">➤</button>
     </div>
   </div>
 
@@ -86,7 +82,6 @@
 
     const userObj = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
     const myName = userObj ? userObj.first_name : 'Я';
-    const myId = userObj ? String(userObj.id) : Math.random().toString(36).substring(2, 8);
 
     const socket = io();
     const roomId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || Math.random().toString(36).substring(2, 8);
@@ -101,7 +96,7 @@
 
     function lockRemote() {
       isRemote = true;
-      setTimeout(() => { isRemote = false; }, 600);
+      setTimeout(function() { isRemote = false; }, 600);
     }
 
     function extractYouTubeId(url) {
@@ -131,7 +126,7 @@
           '?enablejsapi=1&playsinline=1&rel=0&start=' + Math.floor(startTime || 0) +
           (autoPlay ? '&autoplay=1' : '');
         ytFrame.src = embedUrl;
-        ytFrame.onload = () => {
+        ytFrame.onload = function() {
           ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
         };
       } else {
@@ -142,11 +137,11 @@
         lockRemote();
         html5Player.src = url;
         html5Player.currentTime = startTime || 0;
-        if (autoPlay) html5Player.play().catch(() => {});
+        if (autoPlay) html5Player.play().catch(function() {});
       }
     }
 
-    window.addEventListener('message', (e) => {
+    window.addEventListener('message', function(e) {
       if (mode !== 'yt' || isRemote) return;
       try {
         const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
@@ -164,18 +159,18 @@
       } catch (err) {}
     });
 
-    html5Player.addEventListener('play', () => { if (!isRemote) socket.emit('play', html5Player.currentTime); });
-    html5Player.addEventListener('pause', () => { if (!isRemote) socket.emit('pause', html5Player.currentTime); });
-    html5Player.addEventListener('seeked', () => { if (!isRemote) socket.emit('seek', html5Player.currentTime); });
+    html5Player.addEventListener('play', function() { if (!isRemote) socket.emit('play', html5Player.currentTime); });
+    html5Player.addEventListener('pause', function() { if (!isRemote) socket.emit('pause', html5Player.currentTime); });
+    html5Player.addEventListener('seeked', function() { if (!isRemote) socket.emit('seek', html5Player.currentTime); });
 
-    document.getElementById('load-btn').onclick = () => {
+    document.getElementById('load-btn').addEventListener('click', function() {
       const url = document.getElementById('video-url').value.trim();
       if (!url) return;
       loadVideo(url, 0, true);
       socket.emit('change_video', url);
-    };
+    });
 
-    document.getElementById('invite-btn').onclick = () => {
+    document.getElementById('invite-btn').addEventListener('click', function() {
       const base = 'https:' + slash + slash + tmeHost + slash;
       const inviteLink = base + BOT_USERNAME + slash + APP_SHORT_NAME + '?startapp=' + roomId;
       const shareUrl = base + 'share' + slash + 'url?url=' + encodeURIComponent(inviteLink) + '&text=' + encodeURIComponent('Заходи смотреть фильм вместе!');
@@ -184,9 +179,18 @@
       } else {
         window.open(shareUrl, '_blank');
       }
-    };
+    });
 
-    function sendReaction(emoji) { socket.emit('reaction', emoji); }
+    function bindReact(id, emoji) {
+      document.getElementById(id).addEventListener('click', function() {
+        socket.emit('reaction', emoji);
+      });
+    }
+    bindReact('r-pop', '🍿');
+    bindReact('r-joy', '😂');
+    bindReact('r-scr', '😱');
+    bindReact('r-hrt', '❤️');
+    bindReact('r-cry', '😭');
 
     function showReaction(emoji) {
       const el = document.createElement('div');
@@ -194,7 +198,7 @@
       el.textContent = emoji;
       el.style.left = (20 + Math.random() * 60) + '%';
       document.body.appendChild(el);
-      setTimeout(() => el.remove(), 2000);
+      setTimeout(function() { el.remove(); }, 2000);
     }
 
     const chatBox = document.getElementById('chat-messages');
@@ -204,17 +208,14 @@
     function sendChatMessage() {
       const text = chatInput.value.trim();
       if (!text) return;
-      socket.emit('chat_msg', { sender: myName, text: text, uid: myId });
+      socket.emit('chat_msg', { sender: myName, text: text });
       chatInput.value = '';
     }
 
-    document.getElementById('chat-send').onclick = sendChatMessage;
-    chatInput.addEventListener('keydown', (e) => {
+    document.getElementById('chat-send').addEventListener('click', sendChatMessage);
+    chatInput.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') sendChatMessage();
     });
 
-    socket.on('chat_msg', (data) => {
-      if (chatEmpty) chatEmpty.remove();
-      const wrap = document.createElement('div');
-      const isMine = data.sender === myName;
+    socket.on('chat_msg', function(data) {
     
